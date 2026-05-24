@@ -1,0 +1,929 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Hybrid IDS/IPS{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-tachometer-alt"></i> Security Dashboard</h2>
+        <p class="text-muted">Real-time overview of network security status</p>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="totalAttacks">0</h4>
+                        <p class="card-text">Total Attacks</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="blockedAttacks">0</h4>
+                        <p class="card-text">Blocked Attacks</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-ban fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="uniqueIPs">0</h4>
+                        <p class="card-text">Unique IPs</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-network-wired fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="blockRate">0%</h4>
+                        <p class="card-text">Block Rate</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-shield-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-chart-line"></i> Attacks Over Time (24 Hours)</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-primary active" onclick="updateTimeRange('24h')">24H</button>
+                    <button class="btn btn-outline-primary" onclick="updateTimeRange('12h')">12H</button>
+                    <button class="btn btn-outline-primary" onclick="updateTimeRange('1h')">1H</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="attacksOverTimeChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Attack Types</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="attackTypesChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Severity Distribution -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> Severity Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="severityChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tools"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('logs') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-list"></i> View All Logs
+                    </a>
+                    <a href="{{ url_for('blocked') }}" class="btn btn-outline-warning">
+                        <i class="fas fa-ban"></i> Manage Blocked IPs
+                    </a>
+                    <a href="{{ url_for('detection') }}" class="btn btn-outline-info">
+                        <i class="fas fa-shield-alt"></i> Detection System
+                    </a>
+                    <a href="{{ url_for('ips') }}" class="btn btn-outline-success">
+                        <i class="fas fa-lock"></i> IPS Management
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Live Alerts Section -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-bell"></i> Live Alerts</h5>
+                <div>
+                    <span class="badge bg-danger" id="liveAlertCount">0</span>
+                    <button class="btn btn-sm btn-outline-primary ms-2" onclick="refreshLiveAlerts()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                    <button class="btn btn-sm btn-outline-warning ms-1" onclick="showThresholdModal()">
+                        <i class="fas fa-sliders-h"></i> Thresholds
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary ms-1" onclick="showIpManagementModal()">
+                        <i class="fas fa-ban"></i> IP Mgmt
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="liveAlertsContainer">
+                    <div class="text-center py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                        <p class="mt-2 text-muted">Loading live alerts...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Attacks Table -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history"></i> Recent Attacks</h5>
+                <a href="{{ url_for('logs') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="recentAttacksTable">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Source IP</th>
+                                <th>Attack Type</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="6" class="text-center">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Threshold Management Modal -->
+<div class="modal fade" id="thresholdModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detection Threshold Management</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="thresholdContent">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status"></div>
+                        <p class="mt-2">Loading thresholds...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-warning" onclick="resetThresholds()">Reset to Defaults</button>
+                <button type="button" class="btn btn-primary" onclick="saveThresholds()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- IP Management Modal -->
+<div class="modal fade" id="ipManagementModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">IP Management</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Block IP Address</h6>
+                        <div class="input-group mb-3">
+                            <input type="text" id="blockIpInput" class="form-control" placeholder="Enter IP address">
+                            <button class="btn btn-danger" onclick="manualBlockIP()">Block</button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Unblock IP Address</h6>
+                        <div class="input-group mb-3">
+                            <input type="text" id="unblockIpInput" class="form-control" placeholder="Enter IP address">
+                            <button class="btn btn-success" onclick="manualUnblockIP()">Unblock</button>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <h6>Currently Blocked IPs</h6>
+                <div id="blockedIpsList">
+                    <div class="text-center">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                        <p class="mt-2">Loading blocked IPs...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="refreshBlockedIps()">Refresh</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Dashboard JavaScript -->
+<script>
+let attacksOverTimeChart, attackTypesChart, severityChart;
+let currentTimeRange = '24h';
+
+// Initialize dashboard when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    loadDashboardData();
+    startLiveUpdates();
+});
+
+function initializeCharts() {
+    // Attacks Over Time Chart
+    const ctx1 = document.getElementById('attacksOverTimeChart').getContext('2d');
+    attacksOverTimeChart = new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Attacks',
+                data: [],
+                borderColor: 'rgb(255, 99, 132)',
+                backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    // Attack Types Pie Chart
+    const ctx2 = document.getElementById('attackTypesChart').getContext('2d');
+    attackTypesChart = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: [],
+            datasets: [{
+                data: [],
+                backgroundColor: [
+                    '#FF6384',
+                    '#36A2EB',
+                    '#FFCE56',
+                    '#4BC0C0',
+                    '#9966FF',
+                    '#FF9F40'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Severity Distribution Chart
+    const ctx3 = document.getElementById('severityChart').getContext('2d');
+    severityChart = new Chart(ctx3, {
+        type: 'bar',
+        data: {
+            labels: ['Low', 'Medium', 'High'],
+            datasets: [{
+                label: 'Count',
+                data: [0, 0, 0],
+                backgroundColor: ['#36A2EB', '#FFCE56', '#FF6384']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+}
+
+function loadDashboardData() {
+    fetch('/api/dashboard_data')
+        .then(response => response.json())
+        .then(data => {
+            updateStatistics(data.summary);
+            updateCharts(data);
+            updateRecentAttacks(data.recent_alerts);
+        })
+        .catch(error => {
+            console.error('Error loading dashboard data:', error);
+        });
+}
+
+function updateStatistics(summary) {
+    document.getElementById('totalAttacks').textContent = summary.total_attacks;
+    document.getElementById('blockedAttacks').textContent = summary.blocked_attacks;
+    document.getElementById('uniqueIPs').textContent = summary.unique_ips;
+    document.getElementById('blockRate').textContent = summary.block_rate + '%';
+}
+
+function updateCharts(data) {
+    // Update attacks over time chart
+    attacksOverTimeChart.data.labels = data.attacks_over_time.labels;
+    attacksOverTimeChart.data.datasets[0].data = data.attacks_over_time.data;
+    attacksOverTimeChart.update();
+
+    // Update attack types chart
+    attackTypesChart.data.labels = data.attack_types.labels;
+    attackTypesChart.data.datasets[0].data = data.attack_types.data;
+    attackTypesChart.update();
+
+    // Update severity chart
+    const severityData = [0, 0, 0];
+    data.severity_distribution.labels.forEach((severity, index) => {
+        if (severity === 'low') severityData[0] = data.severity_distribution.data[index];
+        else if (severity === 'medium') severityData[1] = data.severity_distribution.data[index];
+        else if (severity === 'high') severityData[2] = data.severity_distribution.data[index];
+    });
+    severityChart.data.datasets[0].data = severityData;
+    severityChart.update();
+}
+
+function updateRecentAttacks(alerts) {
+    const tbody = document.querySelector('#recentAttacksTable tbody');
+    
+    if (alerts.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-muted">No recent attacks detected</td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = alerts.map(alert => `
+        <tr>
+            <td>${formatDateTime(alert.timestamp)}</td>
+            <td><code>${alert.source_ip}</code></td>
+            <td>${alert.attack_type}</td>
+            <td>
+                <span class="badge bg-${getSeverityColor(alert.severity)}">${alert.severity}</span>
+            </td>
+            <td>
+                ${alert.blocked ? 
+                    '<span class="badge bg-danger">Blocked</span>' : 
+                    '<span class="badge bg-secondary">Logged</span>'
+                }
+            </td>
+            <td>
+                <button class="btn btn-sm btn-outline-info" onclick="showAlertDetails('${alert.source_ip}', '${alert.attack_type}')">
+                    <i class="fas fa-info-circle"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function refreshLiveAlerts() {
+    fetch('/api/live_alerts')
+        .then(response => response.json())
+        .then(alerts => {
+            updateLiveAlerts(alerts);
+        })
+        .catch(error => {
+            console.error('Error loading live alerts:', error);
+        });
+}
+
+function updateLiveAlerts(alerts) {
+    const container = document.getElementById('liveAlertsContainer');
+    document.getElementById('liveAlertCount').textContent = alerts.length;
+
+    if (alerts.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-4">
+                <i class="fas fa-check-circle fa-2x text-success mb-3"></i>
+                <h6>No recent alerts</h6>
+                <p class="text-muted">System is running normally</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = alerts.map(alert => `
+        <div class="alert alert-${getSeverityColor(alert.severity)} alert-dismissible fade show d-flex align-items-center" role="alert">
+            <div class="flex-grow-1">
+                <div class="d-flex align-items-center">
+                    <i class="fas ${getSeverityIcon(alert.severity)} me-2"></i>
+                    <strong>${alert.attack_type || alert.event_type}</strong>
+                    <span class="badge bg-${getSeverityBadgeColor(alert.severity)} ms-2">${alert.severity.toUpperCase()}</span>
+                    <span class="badge bg-secondary ms-2">${alert.source_ip}</span>
+                </div>
+                <div class="mt-1">
+                    <small>${alert.description || 'No description available'}</small>
+                </div>
+                ${alert.blocked ? 
+                    '<span class="badge bg-danger ms-2"><i class="fas fa-ban"></i> Blocked</span>' : 
+                    '<span class="badge bg-info ms-2"><i class="fas fa-eye"></i> Logged</span>'
+                }
+            </div>
+            <div class="ms-auto">
+                <small class="text-muted">${formatDateTime(alert.timestamp)}</small>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="blockIP('${alert.source_ip}')">
+                    <i class="fas fa-ban"></i> Block
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function getSeverityColor(severity) {
+    switch(severity) {
+        case 'high':
+        case 'critical':
+            return 'danger';
+        case 'medium':
+            return 'warning';
+        case 'low':
+            return 'info';
+        default:
+            return 'secondary';
+    }
+}
+
+function getSeverityBadgeColor(severity) {
+    switch(severity) {
+        case 'high':
+        case 'critical':
+            return 'danger';
+        case 'medium':
+            return 'warning';
+        case 'low':
+            return 'info';
+        default:
+            return 'secondary';
+    }
+}
+
+function getSeverityIcon(severity) {
+    switch(severity) {
+        case 'high':
+        case 'critical':
+            return 'fa-exclamation-triangle';
+        case 'medium':
+            return 'fa-exclamation-circle';
+        case 'low':
+            return 'fa-info-circle';
+        default:
+            return 'fa-bell';
+    }
+}
+
+function startLiveUpdates() {
+    // Load initial alerts
+    refreshLiveAlerts();
+    
+    // Update every 30 seconds
+    setInterval(() => {
+        refreshLiveAlerts();
+        loadDashboardData();
+    }, 30000);
+}
+
+function updateTimeRange(range) {
+    currentTimeRange = range;
+    
+    // Update button states
+    document.querySelectorAll('.btn-group button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Reload data with new time range
+    loadDashboardData();
+}
+
+function getSeverityColor(severity) {
+    switch(severity.toLowerCase()) {
+        case 'high': return 'danger';
+        case 'medium': return 'warning';
+        case 'low': return 'info';
+        default: return 'secondary';
+    }
+}
+
+function formatDateTime(timestamp) {
+    if (!timestamp) return 'N/A';
+    return new Date(timestamp).toLocaleString();
+}
+
+function showAlertDetails(ip, attackType) {
+    // This could open a modal with more details
+    alert(`IP: ${ip}\nAttack Type: ${attackType}\n\nDetailed view would be implemented here.`);
+}
+
+function refreshDashboard() {
+    loadDashboardData();
+    refreshLiveAlerts();
+}
+
+// Threshold Management Functions
+function showThresholdModal() {
+    const modal = new bootstrap.Modal(document.getElementById('thresholdModal'));
+    loadThresholds();
+    modal.show();
+}
+
+function loadThresholds() {
+    fetch('/api/thresholds')
+        .then(response => response.json())
+        .then(data => {
+            displayThresholds(data.thresholds);
+        })
+        .catch(error => {
+            console.error('Error loading thresholds:', error);
+            document.getElementById('thresholdContent').innerHTML = '<div class="alert alert-danger">Error loading thresholds</div>';
+        });
+}
+
+function displayThresholds(thresholds) {
+    const content = document.getElementById('thresholdContent');
+    content.innerHTML = `
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Threshold Name</th>
+                        <th>Description</th>
+                        <th>Current Value</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${thresholds.map(threshold => `
+                        <tr>
+                            <td>
+                                <strong>${threshold.name.replace('_', ' ').toUpperCase()}</strong>
+                                <br><small class="text-muted">Updated by: ${threshold.updated_by}</small>
+                            </td>
+                            <td>${threshold.description}</td>
+                            <td>
+                                <input type="number" 
+                                       class="form-control form-control-sm" 
+                                       id="threshold_${threshold.name}" 
+                                       value="${threshold.value}" 
+                                       step="0.1"
+                                       min="0">
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" 
+                                        onclick="updateThreshold('${threshold.name}')">
+                                    <i class="fas fa-save"></i> Update
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+function updateThreshold(thresholdName) {
+    const value = document.getElementById(`threshold_${thresholdName}`).value;
+    
+    fetch(`/api/thresholds/${thresholdName}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ value: parseFloat(value) })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('success', data.message);
+            loadThresholds(); // Refresh the list
+        } else {
+            showAlert('danger', data.error || 'Failed to update threshold');
+        }
+    })
+    .catch(error => {
+        console.error('Error updating threshold:', error);
+        showAlert('danger', 'Error updating threshold');
+    });
+}
+
+function resetThresholds() {
+    if (confirm('Are you sure you want to reset all thresholds to default values?')) {
+        fetch('/api/thresholds/reset', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                loadThresholds(); // Refresh the list
+            } else {
+                showAlert('danger', data.error || 'Failed to reset thresholds');
+            }
+        })
+        .catch(error => {
+            console.error('Error resetting thresholds:', error);
+            showAlert('danger', 'Error resetting thresholds');
+        });
+    }
+}
+
+// IP Management Functions
+function showIpManagementModal() {
+    const modal = new bootstrap.Modal(document.getElementById('ipManagementModal'));
+    refreshBlockedIps();
+    modal.show();
+}
+
+function manualBlockIP() {
+    const ipAddress = document.getElementById('blockIpInput').value.trim();
+    
+    if (!ipAddress) {
+        showAlert('warning', 'Please enter an IP address');
+        return;
+    }
+    
+    fetch('/api/ip/block', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+            ip_address: ipAddress,
+            reason: 'Manual block via dashboard'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('success', data.message);
+            document.getElementById('blockIpInput').value = '';
+            refreshBlockedIps();
+        } else {
+            showAlert('danger', data.error || 'Failed to block IP');
+        }
+    })
+    .catch(error => {
+        console.error('Error blocking IP:', error);
+        showAlert('danger', 'Error blocking IP');
+    });
+}
+
+function manualUnblockIP() {
+    const ipAddress = document.getElementById('unblockIpInput').value.trim();
+    
+    if (!ipAddress) {
+        showAlert('warning', 'Please enter an IP address');
+        return;
+    }
+    
+    fetch('/api/ip/unblock', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+            ip_address: ipAddress,
+            reason: 'Manual unblock via dashboard'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('success', data.message);
+            document.getElementById('unblockIpInput').value = '';
+            refreshBlockedIps();
+        } else {
+            showAlert('danger', data.error || 'Failed to unblock IP');
+        }
+    })
+    .catch(error => {
+        console.error('Error unblocking IP:', error);
+        showAlert('danger', 'Error unblocking IP');
+    });
+}
+
+function refreshBlockedIps() {
+    fetch('/api/ips_blocked_list')
+        .then(response => response.json())
+        .then(data => {
+            displayBlockedIps(data.blocked_ips);
+        })
+        .catch(error => {
+            console.error('Error loading blocked IPs:', error);
+            document.getElementById('blockedIpsList').innerHTML = '<div class="alert alert-danger">Error loading blocked IPs</div>';
+        });
+}
+
+function displayBlockedIps(blockedIps) {
+    const container = document.getElementById('blockedIpsList');
+    
+    if (blockedIps.length === 0) {
+        container.innerHTML = '<div class="text-center text-muted">No IPs are currently blocked</div>';
+        return;
+    }
+    
+    container.innerHTML = `
+        <div class="table-responsive">
+            <table class="table table-striped table-sm">
+                <thead>
+                    <tr>
+                        <th>IP Address</th>
+                        <th>Blocked At</th>
+                        <th>Reason</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${blockedIps.map(ip => `
+                        <tr>
+                            <td><code>${ip.ip}</code></td>
+                            <td>${formatDateTime(ip.blocked_at)}</td>
+                            <td>${ip.reason || 'No reason provided'}</td>
+                            <td>
+                                <button class="btn btn-sm btn-success" 
+                                        onclick="unblockIP('${ip.ip}')">
+                                    <i class="fas fa-unlock"></i> Unblock
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+function unblockIP(ipAddress) {
+    if (confirm(`Are you sure you want to unblock ${ipAddress}?`)) {
+        fetch('/api/ip/unblock', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                ip_address: ipAddress,
+                reason: 'Manual unblock via dashboard'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                refreshBlockedIps();
+            } else {
+                showAlert('danger', data.error || 'Failed to unblock IP');
+            }
+        })
+        .catch(error => {
+            console.error('Error unblocking IP:', error);
+            showAlert('danger', 'Error unblocking IP');
+        });
+    }
+}
+
+function blockIP(ipAddress) {
+    if (confirm(`Are you sure you want to block ${ipAddress}?`)) {
+        fetch('/api/ip/block', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                ip_address: ipAddress,
+                reason: 'Block from live alerts'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                refreshLiveAlerts(); // Refresh alerts to show blocked status
+            } else {
+                showAlert('danger', data.error || 'Failed to block IP');
+            }
+        })
+        .catch(error => {
+            console.error('Error blocking IP:', error);
+            showAlert('danger', 'Error blocking IP');
+        });
+    }
+}
+
+// Utility function to show alerts
+function showAlert(type, message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Add to the top of the alerts container
+    const container = document.getElementById('liveAlertsContainer');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+2026-04-26 10:03:03,494 - INFO - SQLite storage initialized
+2026-04-26 10:03:03,558 - INFO - Running on Windows, using simulation mode
+2026-04-26 10:03:03,559 - INFO - IPS System initialized
+2026-04-26 10:03:03,567 - INFO - Alert recorded for 192.168.1.100: Port Scan - medium
+2026-04-26 10:03:03,584 - INFO - Alert recorded for 192.168.1.100: Port Scan - medium
+2026-04-26 10:03:03,599 - INFO - Alert recorded for 192.168.1.100: Port Scan - medium
+2026-04-26 10:03:03,617 - INFO - Alert recorded for 192.168.1.100: Port Scan - medium
+2026-04-26 10:03:03,633 - INFO - Alert recorded for 192.168.1.100: Port Scan - medium
+2026-04-26 10:03:03,652 - INFO - Alert recorded for 192.168.1.100: Port Scan - medium
+2026-04-26 10:03:03,684 - WARNING - IP 192.168.1.200 blocked: Manual test block
+2026-04-26 10:03:03,703 - INFO - IP 192.168.1.200 unblocked: Test unblock

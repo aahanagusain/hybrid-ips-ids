@@ -1,0 +1,17 @@
+{
+  "high_frequency_threshold": 50,
+  "burst_threshold": 20,
+  "unusual_time_threshold": 10,
+  "endpoint_abuse_threshold": 30,
+  "global_load_threshold": 1000,
+  "session_activity_threshold": 100,
+  "time_windows": {
+    "minute": 60,
+    "ten_seconds": 10,
+    "hour": 3600
+  },
+  "unusual_hours": {
+    "start": 22,
+    "end": 6
+  }
+}

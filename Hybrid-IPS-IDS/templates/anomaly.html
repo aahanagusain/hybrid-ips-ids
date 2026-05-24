@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Anomaly Detection - Hybrid IDS/IPS{% endblock %}
+
+{% block content %}
+<!-- Anomaly Detection Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-chart-line"></i> Anomaly Detection</h2>
+        <p class="text-muted">Behavioral analysis for detecting unusual activity patterns</p>
+    </div>
+</div>
+
+<!-- Anomaly Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.total_anomalies }}</h4>
+                        <p class="card-text">Total Anomalies</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.ips_tracked }}</h4>
+                        <p class="card-text">IPs Tracked</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-network-wired fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.users_tracked }}</h4>
+                        <p class="card-text">Users Tracked</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.endpoints_tracked }}</h4>
+                        <p class="card-text">Endpoints Tracked</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-link fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anomaly Types Breakdown -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Anomaly Types</h5>
+            </div>
+            <div class="card-body">
+                {% if stats.anomaly_types %}
+                    {% for anomaly_type, count in stats.anomaly_types.items() %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{ anomaly_type.replace('_', ' ').title() }}</span>
+                        <span class="badge bg-primary">{{ count }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No anomalies detected yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-sliders-h"></i> Current Thresholds</h5>
+            </div>
+            <div class="card-body">
+                {% for threshold, value in stats.current_thresholds.items() %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small">{{ threshold.replace('_', ' ').title() }}</span>
+                    <div>
+                        <span class="badge bg-secondary">{{ value }}</span>
+                        <button class="btn btn-sm btn-outline-primary ms-1" onclick="editThreshold('{{ threshold }}', '{{ value }}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anomaly Simulation -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-flask"></i> Anomaly Simulation</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label for="anomalyType" class="form-label">Select Anomaly Type</label>
+                            <select class="form-select" id="anomalyType">
+                                <option value="high_frequency">High Frequency Requests</option>
+                                <option value="burst">Burst Requests</option>
+                                <option value="unusual_time">Unusual Time Activity</option>
+                            </select>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary" onclick="runAnomalySimulation()">
+                                <i class="fas fa-play"></i> Run Simulation
+                            </button>
+                            <button class="btn btn-secondary" onclick="clearAnomalyResults()">
+                                <i class="fas fa-trash"></i> Clear Results
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6>Simulation Info</h6>
+                                <p class="small text-muted">Test the anomaly detection system with simulated behavioral patterns.</p>
+                                <div id="simulationStatus" class="small">
+                                    <span class="badge bg-secondary">Ready</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="anomalyResults" class="mt-3">
+                    <!-- Results will be displayed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- IP Analysis Tool -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-search"></i> IP Behavior Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-globe"></i></span>
+                            <input type="text" class="form-control" id="ipBehaviorAnalysis" placeholder="Enter IP address to analyze">
+                            <button class="btn btn-outline-primary" onclick="analyzeIPBehavior()">
+                                <i class="fas fa-search"></i> Analyze
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">Analyze behavioral patterns and risk assessment for any IP</small>
+                    </div>
+                </div>
+                <div id="ipBehaviorResult" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Anomalies -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history"></i> Recent Anomalies</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshAnomalyData()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="recentAnomalies">
+                    <div class="text-center py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                        <p class="mt-2 text-muted">Loading recent anomalies...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Threshold Edit Modal -->
+<div class="modal fade" id="thresholdModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Threshold</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="thresholdName" class="form-label">Threshold Name</label>
+                    <input type="text" class="form-control" id="thresholdName" readonly>
+                </div>
+                <div class="mb-3">
+                    <label for="thresholdValue" class="form-label">Threshold Value</label>
+                    <input type="number" class="form-control" id="thresholdValue" min="1">
+                    <div class="form-text">Enter the new threshold value</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveThreshold()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

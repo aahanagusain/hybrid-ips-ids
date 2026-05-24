@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Attack Simulation - Hybrid IDS/IPS{% endblock %}
+
+{% block content %}
+<!-- Simulation Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-flask"></i> Attack Simulation</h2>
+        <p class="text-muted">Test the intrusion detection system with simulated attack scenarios</p>
+    </div>
+</div>
+
+<!-- Simulation Controls -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-play-circle"></i> Attack Simulator</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="attackType" class="form-label">Select Attack Type</label>
+                    <select class="form-select" id="attackType">
+                        <option value="port_scan">Port Scan Attack</option>
+                        <option value="bruteforce">Brute Force Attack</option>
+                        <option value="distributed">Distributed Attack</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="targetIP" class="form-label">Target IP (Optional)</label>
+                    <input type="text" class="form-control" id="targetIP" placeholder="Leave blank for random IP">
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary" onclick="runSimulation()">
+                        <i class="fas fa-play"></i> Run Simulation
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearResults()">
+                        <i class="fas fa-trash"></i> Clear Results
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Attack Descriptions</h5>
+            </div>
+            <div class="card-body">
+                <div id="attackDescription" class="small">
+                    <h6>Port Scan Attack</h6>
+                    <p>Simulates an attacker scanning multiple ports to identify open services. Triggers port scan detection when threshold is exceeded.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Simulation Results -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-chart-bar"></i> Simulation Results</h5>
+                <span id="resultStatus" class="badge bg-secondary">Ready</span>
+            </div>
+            <div class="card-body">
+                <div id="simulationResults">
+                    <div class="text-center py-4">
+                        <i class="fas fa-vial fa-3x text-muted mb-3"></i>
+                        <h5>No Simulation Run</h5>
+                        <p class="text-muted">Select an attack type and click "Run Simulation" to test the detection system.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detection Performance -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tachometer-alt"></i> Detection Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-success" id="detectionsCount">0</h4>
+                        <p class="text-muted">Threats Detected</p>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-info" id="packetsCount">0</h4>
+                        <p class="text-muted">Packets Processed</p>
+                    </div>
+                </div>
+                <div class="progress mt-3">
+                    <div id="detectionRate" class="progress-bar bg-success" role="progressbar" style="width: 0%">
+                        0% Detection Rate
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> Recent Simulations</h5>
+            </div>
+            <div class="card-body">
+                <div id="recentSimulations">
+                    <p class="text-muted text-center">No recent simulations</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attack Details Modal -->
+<div class="modal fade" id="attackDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Attack Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="attackDetailsContent">
+                <!-- Attack details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

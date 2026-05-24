@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Intrusion Detection - Hybrid IDS/IPS{% endblock %}
+
+{% block content %}
+<!-- Detection Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-shield-alt"></i> Intrusion Detection System</h2>
+        <p class="text-muted">Real-time signature-based intrusion detection and analysis</p>
+    </div>
+</div>
+
+<!-- Detection Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.total_ips_tracked }}</h4>
+                        <p class="card-text">IPs Tracked</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-network-wired fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.total_requests }}</h4>
+                        <p class="card-text">Total Requests</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exchange-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.ips_with_failed_logins }}</h4>
+                        <p class="card-text">Failed Logins</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-user-lock fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.suspicious_ips }}</h4>
+                        <p class="card-text">Suspicious IPs</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detection Controls -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cogs"></i> Detection Controls</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Real-time Monitoring</h6>
+                        <p class="text-muted">The system is actively monitoring network traffic for threats.</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success" onclick="startMonitoring()">
+                                <i class="fas fa-play"></i> Start Monitoring
+                            </button>
+                            <button class="btn btn-warning" onclick="stopMonitoring()">
+                                <i class="fas fa-pause"></i> Stop Monitoring
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Testing & Simulation</h6>
+                        <p class="text-muted">Test the detection system with simulated attacks.</p>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('simulate_attack') }}" class="btn btn-primary">
+                                <i class="fas fa-flask"></i> Simulate Attacks
+                            </a>
+                            <button class="btn btn-info" onclick="refreshStats()">
+                                <i class="fas fa-sync-alt"></i> Refresh Stats
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detection Rules -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-list-check"></i> Active Detection Rules</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card border-left-primary">
+                            <div class="card-body">
+                                <h6 class="card-title">Port Scan Detection</h6>
+                                <p class="card-text small">Detects when an IP accesses multiple different ports within a time window.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-success">Active</span>
+                                    <small class="text-muted">Threshold: 10 ports / 60s</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card border-left-warning">
+                            <div class="card-body">
+                                <h6 class="card-title">Brute Force Detection</h6>
+                                <p class="card-text small">Identifies repeated failed login attempts from the same IP.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-success">Active</span>
+                                    <small class="text-muted">Threshold: 5 attempts / 5min</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card border-left-info">
+                            <div class="card-body">
+                                <h6 class="card-title">Suspicious Activity</h6>
+                                <p class="card-text small">Monitors for unusually high request rates from single IPs.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-success">Active</span>
+                                    <small class="text-muted">Threshold: 100 req / min</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- IP Lookup Tool -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-search"></i> IP Analysis Tool</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-globe"></i></span>
+                            <input type="text" class="form-control" id="ipAnalysis" placeholder="Enter IP address to analyze">
+                            <button class="btn btn-outline-primary" onclick="analyzeIP()">
+                                <i class="fas fa-search"></i> Analyze
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">Get detailed statistics and threat analysis for any IP</small>
+                    </div>
+                </div>
+                <div id="ipAnalysisResult" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Detection Events -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history"></i> Recent Detection Events</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="loadRecentEvents()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="recentEvents">
+                    <div class="text-center py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                        <p class="mt-2 text-muted">Loading recent events...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Status -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-heartbeat"></i> System Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Detector Status</h6>
+                        <div class="d-flex align-items-center">
+                            <span class="status-indicator status-online"></span>
+                            <span class="ms-2">Online and Active</span>
+                        </div>
+                        <small class="text-muted">Last cleanup: <span id="lastCleanup">Just now</span></small>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Memory Usage</h6>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 35%">
+                                Low
+                            </div>
+                        </div>
+                        <small class="text-muted">Tracking {{ stats.total_ips_tracked }} IPs in memory</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
